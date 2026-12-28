@@ -4,3 +4,7 @@ __pycache__/
 *.py[cod]
 .env
 .env.*
+bot.db
+*.db
+.pytest_cache/
+
