@@ -39,6 +39,18 @@ set -a; . ./.env; set +a
 ./venv/bin/python bot.py
 ```
 
+Либо хранить токен в отдельном txt-файле **вне репозитория** (например, `~/.config/espresso-helper/token.txt`) с правами только для владельца:
+
+```bash
+mkdir -p ~/.config/espresso-helper
+chmod 700 ~/.config/espresso-helper
+printf '%s\n' '123456789:AA...' > ~/.config/espresso-helper/token.txt
+chmod 600 ~/.config/espresso-helper/token.txt
+BOT_TOKEN_FILE=~/.config/espresso-helper/token.txt ./venv/bin/python bot.py
+```
+
+Не кладите файл с токеном в git-репозиторий (`.gitignore` уже исключает `token.txt`, `*secret*.txt`, `secrets/`). На Render используйте **Environment → Secret Files**: загрузите `token.txt`, он будет смонтирован в `/etc/secrets/token.txt`, и задайте переменную `BOT_TOKEN_FILE=/etc/secrets/token.txt` (переменная `BOT_TOKEN` при этом не нужна).
+
 ## Команды
 
 | Команда | Что делает |

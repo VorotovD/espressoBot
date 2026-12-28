@@ -30,7 +30,36 @@ from storage import (
     update_profile,
 )
 
-TOKEN = os.getenv("BOT_TOKEN", "").strip()
+def _load_token() -> str:
+    """Токен из BOT_TOKEN или из файла, путь к которому задан в BOT_TOKEN_FILE."""
+    token = os.getenv("BOT_TOKEN", "").strip()
+    if token:
+        return token
+
+    token_file = os.path.expanduser(os.getenv("BOT_TOKEN_FILE", "").strip())
+    if not token_file:
+        return ""
+
+    try:
+        mode = os.stat(token_file).st_mode
+    except OSError as exc:
+        raise SystemExit(f"Не удалось открыть BOT_TOKEN_FILE ({token_file}): {exc}")
+
+    if os.name == "posix" and mode & 0o077:
+        logging.getLogger(__name__).warning(
+            "Файл с токеном %s доступен другим пользователям. Выполните: chmod 600 %s",
+            token_file,
+            token_file,
+        )
+
+    try:
+        with open(token_file, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError as exc:
+        raise SystemExit(f"Не удалось прочитать BOT_TOKEN_FILE ({token_file}): {exc}")
+
+
+TOKEN = _load_token()
 PORT = int(os.getenv("PORT", "8080"))
 
 ROAST_LABELS = {"light": "светлая", "medium": "средняя", "dark": "тёмная"}
@@ -1462,8 +1491,9 @@ async def main():
     )
     if not TOKEN:
         raise SystemExit(
-            "Не задан BOT_TOKEN. Получите токен у @BotFather и запустите:\n"
-            "  BOT_TOKEN=123456:ABC... ./venv/bin/python bot.py"
+            "Не задан токен. Получите его у @BotFather и запустите одним из способов:\n"
+            "  BOT_TOKEN=123456:ABC... ./venv/bin/python bot.py\n"
+            "  BOT_TOKEN_FILE=/путь/к/token.txt ./venv/bin/python bot.py"
         )
 
     init_db()

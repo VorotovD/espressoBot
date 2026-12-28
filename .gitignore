@@ -4,6 +4,10 @@ __pycache__/
 *.py[cod]
 .env
 .env.*
+token.txt
+*secret*.txt
+secrets/
+.secrets/
 bot.db
 *.db
 .pytest_cache/
