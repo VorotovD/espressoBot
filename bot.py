@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import logging
 import os
 import re
@@ -71,6 +72,24 @@ def get_webhook_base_url() -> str:
     """URL сервиса для webhook: WEBHOOK_BASE_URL или RENDER_EXTERNAL_URL (Render)."""
     base_url = os.getenv("WEBHOOK_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or ""
     return base_url.strip().rstrip("/")
+
+
+_TELEGRAM_SECRET_RE = re.compile(r"^[A-Za-z0-9_-]{1,256}$")
+
+
+def normalize_webhook_secret(raw: str) -> str:
+    """Telegram принимает в secret_token только A-Za-z0-9_- длиной до 256.
+
+    Render при generateValue может выдать base64 с символами +/=, которые
+    Telegram отклоняет. Неподходящий секрет детерминированно превращаем
+    в hex-хэш SHA-256 (тоже валидный секрет и стабильный между запусками).
+    """
+    raw = (raw or "").strip()
+    if not raw:
+        return secrets.token_urlsafe(32)
+    if _TELEGRAM_SECRET_RE.fullmatch(raw):
+        return raw
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 class EspressoDialogue(StatesGroup):
@@ -1391,8 +1410,8 @@ async def stale_callback(callback: CallbackQuery):
 async def run_webhook(bot: Bot, base_url: str):
     """Webhook-режим для Render Web Service (бесплатный тариф)."""
     webhook_url = f"{base_url}{WEBHOOK_PATH}"
-    # Если секрет не задан в окружении — генерируем новый на каждый запуск.
-    secret = WEBHOOK_SECRET or secrets.token_urlsafe(32)
+    # Приводим секрет к формату, который принимает Telegram.
+    secret = normalize_webhook_secret(WEBHOOK_SECRET)
 
     await bot.set_webhook(
         url=webhook_url,
